@@ -6,7 +6,7 @@ from contextlib import redirect_stdout
 from unittest.mock import patch
 
 from open_search import cli
-from open_search.models import ProxyReport, SearchResult
+from open_search.models import CircuitRotationReport, ProxyReport, SearchResult
 
 
 class CLITests(unittest.TestCase):
@@ -31,3 +31,20 @@ class CLITests(unittest.TestCase):
                 exit_code = cli.main(["check-proxy"])
         self.assertEqual(exit_code, 0)
         self.assertIn("Tor exit: True", buffer.getvalue())
+
+    def test_new_circuit_json_output(self) -> None:
+        with patch(
+            "open_search.cli.rotate_circuit",
+            return_value=CircuitRotationReport(
+                control_host="127.0.0.1",
+                control_port=9051,
+                signal="NEWNYM",
+                success=True,
+                message="Tor accepted the NEWNYM signal.",
+            ),
+        ):
+            buffer = io.StringIO()
+            with redirect_stdout(buffer):
+                exit_code = cli.main(["new-circuit", "--json"])
+        self.assertEqual(exit_code, 0)
+        self.assertIn('"success": true', buffer.getvalue())

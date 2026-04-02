@@ -9,6 +9,7 @@ class SearchResult:
     title: str
     url: str
     snippet: str = ""
+    provider: str = ""
 
     def to_dict(self) -> dict[str, object]:
         return asdict(self)
@@ -20,6 +21,18 @@ class ProxyReport:
     auth_mode: str
     ip: str | None
     is_tor: bool | None
+
+    def to_dict(self) -> dict[str, object]:
+        return asdict(self)
+
+
+@dataclass(slots=True)
+class CircuitRotationReport:
+    control_host: str
+    control_port: int
+    signal: str
+    success: bool
+    message: str
 
     def to_dict(self) -> dict[str, object]:
         return asdict(self)

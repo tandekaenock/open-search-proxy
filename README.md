@@ -6,6 +6,8 @@ It helps you:
 
 - route searches and page fetches through a local anonymizing proxy
 - use fresh SOCKS credentials per request when your proxy supports stream isolation
+- request a fresh Tor circuit over the control port
+- switch between `duckduckgo-html` and `searxng` providers
 - fetch pages as HTML or readable text
 - run on Linux, macOS, and Windows
 
@@ -20,7 +22,9 @@ Open Search does not promise perfect anonymity. It reduces attribution risk when
 - `open-search check-proxy` verifies a local SOCKS5 proxy and reports the visible exit IP
 - `open-search search` performs a web search through the proxy
 - `open-search fetch` retrieves a page through the proxy
+- `open-search new-circuit` asks Tor for a fresh identity over the control port
 - `--fresh-auth` generates per-request SOCKS credentials for proxies configured with `IsolateSOCKSAuth`
+- `open-search.toml` support makes repeatable local profiles easier
 - JSON output is available for scripting
 - environment variable support keeps secrets out of shell history
 
@@ -40,6 +44,12 @@ From a checkout:
 
 ```bash
 python -m pip install .
+```
+
+From PyPI after the package is published:
+
+```bash
+python -m pip install open-search-proxy
 ```
 
 For development:
@@ -74,6 +84,12 @@ Run a search:
 open-search search "privacy preserving search workflow" --fresh-auth
 ```
 
+Rotate to a fresh Tor circuit:
+
+```bash
+open-search new-circuit
+```
+
 Fetch a page as readable text:
 
 ```bash
@@ -89,12 +105,36 @@ Open Search accepts either flags or environment variables:
 - `OPEN_SEARCH_SOCKS_PASSWORD`
 - `OPEN_SEARCH_TIMEOUT`
 - `OPEN_SEARCH_USER_AGENT`
+- `OPEN_SEARCH_PROVIDER`
+- `OPEN_SEARCH_SEARXNG_BASE_URL`
+- `OPEN_SEARCH_TOR_CONTROL_HOST`
+- `OPEN_SEARCH_TOR_CONTROL_PORT`
+- `OPEN_SEARCH_TOR_CONTROL_PASSWORD`
 
 Example:
 
 ```bash
 export OPEN_SEARCH_PROXY="socks5://127.0.0.1:9050"
 open-search search "searxng privacy docs" --json
+```
+
+Config file example:
+
+```toml
+[network]
+proxy = "socks5://127.0.0.1:9050"
+timeout = 45
+
+[search]
+provider = "duckduckgo-html"
+
+[providers.searxng]
+base_url = "https://your-searxng.example"
+
+[tor]
+control_host = "127.0.0.1"
+control_port = 9051
+control_password = ""
 ```
 
 ## Privacy notes
@@ -121,11 +161,22 @@ Run the CLI without installing:
 PYTHONPATH=src python -m open_search.cli --help
 ```
 
-## Roadmap
+Build distributable artifacts:
 
-- additional search providers beyond DuckDuckGo HTML
-- optional Tor control-port integration for explicit new-circuit requests
-- safer content extraction for heavier pages
+```bash
+python -m build
+python -m twine check dist/*
+```
+
+## Release
+
+PyPI publishing is set up for GitHub Actions Trusted Publishing. After the GitHub repository is live and connected to a PyPI project:
+
+1. Create the project on PyPI named `open-search-proxy`.
+2. Add a trusted publisher in PyPI for the GitHub repository and the release workflow.
+3. Push a version tag like `v0.1.0`.
+
+The workflow in [.github/workflows/release.yml](/home/endnote/rand/Ideas/skill/.github/workflows/release.yml) will build and publish the package.
 
 ## Naming note
 

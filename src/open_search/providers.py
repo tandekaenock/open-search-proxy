@@ -1,8 +1,9 @@
 from __future__ import annotations
 
 import html
+import json
 from html.parser import HTMLParser
-from urllib.parse import parse_qs, quote_plus, unquote, urlparse
+from urllib.parse import parse_qs, quote_plus, unquote, urljoin, urlparse
 
 from .models import SearchResult
 from .network import RequestOptions, fetch_url
@@ -70,6 +71,7 @@ class DuckDuckGoHTMLParser(HTMLParser):
                     title=html.unescape(title),
                     url=self._href,
                     snippet=html.unescape(snippet),
+                    provider="duckduckgo-html",
                 )
             )
         self._pending_result = False
@@ -94,3 +96,30 @@ def search_duckduckgo_html(query: str, options: RequestOptions, *, limit: int = 
     parser.feed(response.text)
     parser.close()
     return parser.results
+
+
+def search_searxng(query: str, options: RequestOptions, *, limit: int = 10) -> list[SearchResult]:
+    if not options.searxng_base_url:
+        raise ValueError("The searxng provider requires a base URL. Set OPEN_SEARCH_SEARXNG_BASE_URL or use open-search.toml.")
+
+    base_url = options.searxng_base_url.rstrip("/") + "/"
+    url = urljoin(base_url, "search")
+    response, _ = fetch_url(
+        f"{url}?q={quote_plus(query)}&format=json&language=en-US&safesearch=0",
+        options,
+    )
+    payload = json.loads(response.text)
+    results: list[SearchResult] = []
+    for index, item in enumerate(payload.get("results", []), start=1):
+        if index > limit:
+            break
+        results.append(
+            SearchResult(
+                rank=index,
+                title=str(item.get("title") or item.get("url") or "Untitled result"),
+                url=str(item.get("url") or ""),
+                snippet=str(item.get("content") or ""),
+                provider="searxng",
+            )
+        )
+    return results

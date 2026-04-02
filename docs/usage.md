@@ -12,6 +12,12 @@ open-search check-proxy --json
 open-search search "threat modeling tor socks auth isolation" --limit 5
 ```
 
+Switch providers:
+
+```bash
+open-search search "privacy search engine" --provider searxng
+```
+
 JSON output:
 
 ```bash
@@ -32,11 +38,24 @@ Readable text:
 open-search fetch "https://example.com" --text
 ```
 
+## Request a new Tor circuit
+
+```bash
+open-search new-circuit
+```
+
+With an explicit control port:
+
+```bash
+open-search new-circuit --control-port 9151
+```
+
 ## Environment variables
 
 ```bash
 export OPEN_SEARCH_PROXY="socks5://127.0.0.1:9050"
 export OPEN_SEARCH_TIMEOUT="45"
+export OPEN_SEARCH_PROVIDER="duckduckgo-html"
 ```
 
 On PowerShell:

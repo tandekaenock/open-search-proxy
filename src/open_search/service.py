@@ -2,10 +2,11 @@ from __future__ import annotations
 
 import json
 
-from .models import ProxyReport, SearchResult
+from .models import CircuitRotationReport, ProxyReport, SearchResult
 from .network import RequestOptions, fetch_url
-from .providers import search_duckduckgo_html
+from .providers import search_duckduckgo_html, search_searxng
 from .text import html_to_text
+from .tor import new_tor_circuit
 
 
 def check_proxy(options: RequestOptions) -> ProxyReport:
@@ -20,9 +21,15 @@ def check_proxy(options: RequestOptions) -> ProxyReport:
 
 
 def search(query: str, options: RequestOptions, *, limit: int = 10, provider: str = "duckduckgo-html") -> list[SearchResult]:
-    if provider != "duckduckgo-html":
-        raise ValueError(f"Unsupported provider: {provider}")
-    return search_duckduckgo_html(query, options, limit=limit)
+    providers = {
+        "duckduckgo-html": search_duckduckgo_html,
+        "searxng": search_searxng,
+    }
+    try:
+        provider_impl = providers[provider]
+    except KeyError as exc:
+        raise ValueError(f"Unsupported provider: {provider}") from exc
+    return provider_impl(query, options, limit=limit)
 
 
 def fetch(url: str, options: RequestOptions, *, text_only: bool = False) -> str:
@@ -34,3 +41,7 @@ def fetch(url: str, options: RequestOptions, *, text_only: bool = False) -> str:
 
 def dumps_json(value) -> str:
     return json.dumps(value, indent=2, sort_keys=True)
+
+
+def rotate_circuit(control_host: str, control_port: int, password: str | None = None) -> CircuitRotationReport:
+    return new_tor_circuit(control_host, control_port, password=password)

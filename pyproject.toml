@@ -8,8 +8,11 @@ version = "0.1.0"
 description = "Privacy-aware command-line search and page fetches through Tor or another SOCKS5 proxy."
 readme = "README.md"
 requires-python = ">=3.11"
-license = { file = "LICENSE" }
+license = "MIT"
 authors = [
+  { name = "Open Search contributors" }
+]
+maintainers = [
   { name = "Open Search contributors" }
 ]
 keywords = ["privacy", "tor", "search", "proxy", "socks5", "research"]
@@ -18,7 +21,6 @@ classifiers = [
   "Environment :: Console",
   "Intended Audience :: Developers",
   "Intended Audience :: End Users/Desktop",
-  "License :: OSI Approved :: MIT License",
   "Operating System :: MacOS",
   "Operating System :: Microsoft :: Windows",
   "Operating System :: POSIX :: Linux",
@@ -34,14 +36,25 @@ dependencies = [
   "httpx[socks]>=0.27,<1"
 ]
 
+[project.urls]
+Homepage = "https://github.com/tandekaenock/open-search-proxy"
+Repository = "https://github.com/tandekaenock/open-search-proxy"
+Issues = "https://github.com/tandekaenock/open-search-proxy/issues"
+
 [project.optional-dependencies]
-dev = []
+dev = [
+  "build>=1.2,<2",
+  "twine>=6,<7",
+]
 
 [project.scripts]
 open-search = "open_search.cli:main"
 
 [tool.setuptools]
 package-dir = {"" = "src"}
+
+[tool.setuptools.package-data]
+open_search = ["py.typed"]
 
 [tool.setuptools.packages.find]
 where = ["src"]

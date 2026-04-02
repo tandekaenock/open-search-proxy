@@ -1,0 +1,14 @@
+[network]
+proxy = "socks5://127.0.0.1:9050"
+timeout = 45
+
+[search]
+provider = "duckduckgo-html"
+
+[providers.searxng]
+base_url = ""
+
+[tor]
+control_host = "127.0.0.1"
+control_port = 9051
+control_password = ""

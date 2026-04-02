@@ -11,9 +11,11 @@ class RequestOptions:
     proxy: str
     timeout: float
     user_agent: str
+    provider: str = "duckduckgo-html"
     socks_user: str | None = None
     socks_password: str | None = None
     fresh_auth: bool = False
+    searxng_base_url: str | None = None
 
 
 def _proxy_with_auth(options: RequestOptions) -> tuple[str, str]:

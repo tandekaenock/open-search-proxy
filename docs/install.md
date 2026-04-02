@@ -94,3 +94,14 @@ SocksPort 9050 IsolateSOCKSAuth
 ```
 
 Restart Tor after changing the configuration.
+
+## Tor control port
+
+If you want `open-search new-circuit`, also enable the Tor control port. A common `torrc` setup looks like:
+
+```text
+ControlPort 9051
+HashedControlPassword <your hashed password>
+```
+
+Then set the password in `open-search.toml` or the `OPEN_SEARCH_TOR_CONTROL_PASSWORD` environment variable.

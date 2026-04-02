@@ -7,7 +7,7 @@ import httpx
 
 from . import __version__
 from .config import load_runtime_config
-from .service import check_proxy, dumps_json, fetch, search
+from .service import check_proxy, dumps_json, fetch, rotate_circuit, search
 from .network import RequestOptions
 
 
@@ -18,18 +18,21 @@ def add_shared_options(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--fresh-auth", action="store_true", help="Generate fresh SOCKS auth per request")
     parser.add_argument("--timeout", type=float, help="Network timeout in seconds")
     parser.add_argument("--user-agent", help="Override the User-Agent header")
+    parser.add_argument("--config", help="Path to open-search.toml")
     parser.add_argument("--json", action="store_true", help="Print JSON output")
 
 
 def build_request_options(args: argparse.Namespace) -> RequestOptions:
-    config = load_runtime_config()
+    config = load_runtime_config(getattr(args, "config", None))
     return RequestOptions(
         proxy=args.proxy or config.proxy,
         timeout=args.timeout or config.timeout,
+        provider=getattr(args, "provider", None) or config.provider,
         user_agent=args.user_agent or config.user_agent,
         socks_user=args.user or config.socks_user,
         socks_password=args.password or config.socks_password,
         fresh_auth=args.fresh_auth,
+        searxng_base_url=config.searxng_base_url,
     )
 
 
@@ -47,7 +50,8 @@ def handle_check_proxy(args: argparse.Namespace) -> int:
 
 
 def handle_search(args: argparse.Namespace) -> int:
-    results = search(args.query, build_request_options(args), limit=args.limit, provider=args.provider)
+    options = build_request_options(args)
+    results = search(args.query, options, limit=args.limit, provider=args.provider or options.provider)
     if args.json:
         print(dumps_json([result.to_dict() for result in results]))
         return 0
@@ -71,6 +75,24 @@ def handle_fetch(args: argparse.Namespace) -> int:
     return 0
 
 
+def handle_new_circuit(args: argparse.Namespace) -> int:
+    config = load_runtime_config(getattr(args, "config", None))
+    report = rotate_circuit(
+        control_host=args.control_host or config.tor_control_host,
+        control_port=args.control_port or config.tor_control_port,
+        password=args.control_password or config.tor_control_password,
+    )
+    if args.json:
+        print(dumps_json(report.to_dict()))
+        return 0 if report.success else 1
+
+    print(f"Control host: {report.control_host}")
+    print(f"Control port: {report.control_port}")
+    print(f"Signal: {report.signal}")
+    print(report.message)
+    return 0 if report.success else 1
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="open-search",
@@ -88,8 +110,7 @@ def build_parser() -> argparse.ArgumentParser:
     search_parser.add_argument("--limit", type=int, default=10, help="Maximum number of results")
     search_parser.add_argument(
         "--provider",
-        default="duckduckgo-html",
-        help="Search provider, currently duckduckgo-html",
+        help="Search provider, for example duckduckgo-html or searxng",
     )
     add_shared_options(search_parser)
     search_parser.set_defaults(handler=handle_search)
@@ -99,6 +120,14 @@ def build_parser() -> argparse.ArgumentParser:
     fetch_parser.add_argument("--text", action="store_true", help="Extract readable text from HTML")
     add_shared_options(fetch_parser)
     fetch_parser.set_defaults(handler=handle_fetch)
+
+    circuit_parser = subparsers.add_parser("new-circuit", help="Request a fresh Tor circuit over the control port")
+    circuit_parser.add_argument("--control-host", help="Tor control host")
+    circuit_parser.add_argument("--control-port", type=int, help="Tor control port")
+    circuit_parser.add_argument("--control-password", help="Tor control password")
+    circuit_parser.add_argument("--config", help="Path to open-search.toml")
+    circuit_parser.add_argument("--json", action="store_true", help="Print JSON output")
+    circuit_parser.set_defaults(handler=handle_new_circuit)
     return parser
 
 
